@@ -1,0 +1,33 @@
+{# small reusable bits used on lots of pages #}
+
+{% macro badge(s) %}<span class="badge b-{{ s }}">{{ s }}</span>{% endmacro %}
+
+{% macro stat(label, value, note=None, accent=False) %}
+<div class="stat"><span>{{ label }}</span><b class="{{ 'accent' if accent }}">{{ value }}</b>{% if note %}<small>{{ note }}</small>{% endif %}</div>
+{% endmacro %}
+
+{# hours bar: maroon = approved, pink = pending, grey = remaining #}
+{% macro hours_bar(approved, pending, assigned) %}
+{% set a = (approved / assigned * 100) if assigned else 0 %}
+{% set p = (pending / assigned * 100) if assigned else 0 %}
+<div class="bar" role="img" aria-label="{{ approved + pending }} of {{ assigned }} hours used"><div class="a" style="width: {{ a }}%"></div><div class="p" style="width: {{ p }}%"></div></div>
+{% endmacro %}
+
+{% macro icon(name) %}
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+{% if name == 'home' %}<path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/>
+{% elif name == 'plus' %}<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 8v8M8 12h8"/>
+{% elif name == 'list' %}<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>
+{% elif name == 'clock' %}<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>
+{% elif name == 'users' %}<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c1.9.7 3 2.6 3.5 5.5"/>
+{% elif name == 'inbox' %}<path d="M3 13h5l1.5 3h5L16 13h5M5 5h14l2 8v6H3v-6z"/>
+{% elif name == 'check' %}<rect x="3" y="3" width="18" height="18" rx="3"/><path d="m8 12 3 3 5-6"/>
+{% elif name == 'upload' %}<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>
+{% elif name == 'money' %}<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>
+{% elif name == 'cal' %}<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>
+{% elif name == 'book' %}<path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+{% elif name == 'chart' %}<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>
+{% elif name == 'out' %}<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>
+{% endif %}
+</svg>
+{% endmacro %}

@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% import "macros.html" as ui %}
+{% block title %}Semester Calendar{% endblock %}
+{% block heading %}Semester calendar{% endblock %}
+{% block sub %}Create semesters, choose the active one, and open weeks month by month.{% endblock %}
+{% block content %}
+
+<div class="row">
+  <div class="col wide">
+    <section class="card">
+      <div class="card-head"><h2>Semesters</h2></div>
+      <div class="scroll"><table class="tbl">
+        <thead><tr><th>Semester</th><th>Dates</th><th>Status</th><th></th></tr></thead>
+        <tbody>{% for s in semesters %}
+          <tr><td class="strong"><a href="{{ url_for('admin.calendar', sem=s.semester_id) }}">{{ s.semester_name }}</a></td>
+            <td>{{ s.start_date|d }} – {{ s.end_date|d }}</td><td>{{ ui.badge('Active' if s.is_active else 'Inactive') }}</td>
+            <td class="acts">{% if not s.is_active %}<form method="post" class="inline"><input type="hidden" name="semester_id" value="{{ s.semester_id }}"><button class="btn ghost sm" name="action" value="set_active">Set active</button></form>{% endif %}</td></tr>
+        {% endfor %}</tbody>
+      </table></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><div><h2>Weeks · {{ sem.semester_name if sem else '' }}</h2><p>{{ weeks|length }} weeks set up</p></div></div>
+      <div class="scroll"><table class="tbl">
+        <thead><tr><th>Month</th><th class="num">Week</th><th>From</th><th>To</th><th></th></tr></thead>
+        <tbody>{% for w in weeks %}
+          <tr><td>{{ w.month_name }}</td><td class="num">{{ w.week_no }}</td><td>{{ w.start_date|d }}</td><td>{{ w.end_date|d }}</td>
+            <td class="acts"><form method="post" class="inline"><input type="hidden" name="week_id" value="{{ w.week_id }}"><input type="hidden" name="semester_id" value="{{ sem.semester_id }}"><button class="btn ghost sm" name="action" value="delete_week" aria-label="Remove week">Remove</button></form></td></tr>
+        {% else %}<tr><td colspan="5" class="empty">No weeks yet.</td></tr>{% endfor %}</tbody>
+      </table></div>
+    </section>
+  </div>
+
+  <div class="col">
+    {% if sem %}
+    <section class="card">
+      <div class="card-head"><div><h2>Add a week</h2><p>{{ sem.semester_name }}</p></div></div>
+      <form class="form" method="post">
+        <input type="hidden" name="semester_id" value="{{ sem.semester_id }}">
+        <div class="fields">
+          <div class="field"><label for="mo">Month</label><select class="inp" id="mo" name="month_name">
+            {% for m in months %}<option {{ 'selected' if nxt and m == nxt.m }}>{{ m }}</option>{% endfor %}</select></div>
+          <div class="field short" style="flex-basis:110px"><label for="wn">Week no.</label><input class="inp" id="wn" name="week_no" type="number" min="1" max="4" required value="{{ nxt.n if nxt else '' }}"></div>
+        </div>
+        <div class="fields">
+          <div class="field"><label for="sd">Start date</label><input class="inp" id="sd" name="start_date" type="date" required value="{{ nxt.s.isoformat() if nxt else '' }}"></div>
+          <div class="field"><label for="ed">End date</label><input class="inp" id="ed" name="end_date" type="date" required value="{{ nxt.e.isoformat() if nxt else '' }}"></div>
+        </div>
+        <p class="muted small">Every month has 4 weeks: 1st–7th, 8th–14th, 15th–21st and 22nd–end of month. Weeks must fall inside the semester ({{ sem.start_date|d }} – {{ sem.end_date|d }}). The next week is filled in for you.</p>
+        <div><button class="btn" name="action" value="add_week">Add week</button></div>
+      </form>
+    </section>
+    {% endif %}
+
+    <section class="card">
+      <div class="card-head"><h2>New semester</h2></div>
+      <form class="form" method="post">
+        <div><label for="sn">Name</label><input class="inp" id="sn" name="semester_name" placeholder="e.g. Spring 2027" required></div>
+        <div class="fields">
+          <div class="field"><label for="ss">Starts</label><input class="inp" id="ss" name="start_date" type="date" required></div>
+          <div class="field"><label for="se">Ends</label><input class="inp" id="se" name="end_date" type="date" required></div>
+        </div>
+        <div><button class="btn ghost" name="action" value="add_semester">Create semester</button></div>
+      </form>
+    </section>
+  </div>
+</div>
+{% endblock %}

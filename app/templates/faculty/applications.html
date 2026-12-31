@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% import "macros.html" as ui %}
+{% block title %}Applications{% endblock %}
+{% block heading %}TA applications{% endblock %}
+{% block sub %}Approve or reject students who applied to your sections. An approved application becomes the TA's record.{% endblock %}
+{% block content %}
+
+<section class="card tight">
+  <div class="scroll"><table class="tbl">
+    <thead><tr><th>Applicant</th><th>Section</th><th>Program · Sem</th><th class="num">CGPA</th><th>Grade</th><th>Took it with</th><th>TA before</th><th>Applied on</th><th></th></tr></thead>
+    <tbody>
+    {% for p in pending %}
+      {% set key = p.erp ~ '-' ~ p.section_id %}
+      <tr>
+        <td><b>{{ p.full_name }}</b><div class="muted small">{{ p.erp }} · {{ p.dept_name }}</div></td>
+        <td>{{ p.course_code }} · {{ p.section_id }}</td>
+        <td>{{ p.program }} · {{ p.current_semester }}</td>
+        <td class="num">{{ '%.2f'|format(p.cgpa) if p.cgpa is not none else '—' }}</td>
+        <td>{{ p.grade or '—' }}</td>
+        <td>{{ p.took_with or '—' }}</td>
+        <td>{{ p.ta_before or '—' }}</td>
+        <td>{{ p.applied_on|d }}</td>
+        <td class="acts">
+          <a class="btn ok sm" href="{{ url_for('faculty.applications', approve=key) }}">Approve</a>
+          <form method="post" class="inline">
+            <input type="hidden" name="erp" value="{{ p.erp }}"><input type="hidden" name="section_id" value="{{ p.section_id }}">
+            <button class="btn danger sm" name="decision" value="Rejected">Reject</button>
+          </form>
+        </td>
+      </tr>
+      {% if opening == key %}
+      {# hours come from the department now, so we only ask for an optional rate #}
+      <tr class="panel"><td colspan="9">
+        <form method="post" class="fields">
+          <input type="hidden" name="erp" value="{{ p.erp }}"><input type="hidden" name="section_id" value="{{ p.section_id }}">
+          <div class="field short" style="flex-basis:200px"><label>Hours a week</label><input class="inp" value="{{ p.ta_weekly_hours|hrs }} h (set by department)" readonly></div>
+          <div class="field short" style="flex-basis:180px"><label for="hr">Hourly rate (Rs)</label><input class="inp" id="hr" name="hourly_rate" type="number" min="1" placeholder="800 (default)" autofocus></div>
+          <div style="display:flex;gap:8px"><button class="btn ok" name="decision" value="Approved">Confirm approval</button><a class="btn ghost" href="{{ url_for('faculty.applications') }}">Cancel</a></div>
+          <p class="muted small" style="flex:1 1 220px">{{ p.full_name.split()[0] }} already has {{ p.weekly_now|hrs }} h a week as a TA. This adds {{ p.ta_weekly_hours|hrs }} h (the limit is 20). If no rate is entered, Rs 800 is used.</p>
+        </form>
+      </td></tr>
+      {% endif %}
+    {% else %}<tr><td colspan="9" class="empty">No applications waiting. You're all caught up.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</section>
+
+<section class="card">
+  <div class="card-head"><h2>Recently reviewed</h2></div>
+  <div class="scroll"><table class="tbl">
+    <thead><tr><th>Applicant</th><th>Section</th><th>Decision</th><th class="num">Hours / week</th><th class="num">Rate</th><th>Reviewed on</th></tr></thead>
+    <tbody>
+    {% for r in reviewed %}
+      <tr><td>{{ r.full_name }}</td><td>{{ r.course_code }} · {{ r.section_id }}</td><td>{{ ui.badge(r.status) }}</td>
+        <td class="num">{{ r.assigned_hours|hrs if r.status != 'Rejected' else '—' }}</td>
+        <td class="num">{{ r.hourly_rate|money if r.status != 'Rejected' else '—' }}</td><td>{{ r.reviewed_at|d }}</td></tr>
+    {% else %}<tr><td colspan="6" class="empty">Nothing reviewed yet.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% endblock %}

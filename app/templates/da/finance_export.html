@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% import "macros.html" as ui %}
+{% block title %}Finance Export{% endblock %}
+{% block heading %}Finance export{% endblock %}
+{% block sub %}Send approved hours to Finance. Replaces the manual Excel export.{% endblock %}
+{% block content %}
+
+<div class="stats">
+  {{ ui.stat("Tasks ready to export", rows|length) }}
+  {{ ui.stat("Approved hours", hours|hrs ~ " h") }}
+  {{ ui.stat("Amount payable", amount|money, None, True) }}
+  {{ ui.stat("Last export", (past[0].exported_at|d) if past else "Never", "for " ~ dept.dept_name) }}
+</div>
+
+<section class="card">
+  <div class="card-head">
+    <div><h2>Ready for Finance</h2><p>Approved tasks that have not been sent yet</p></div>
+    {% if rows %}
+    {# the page reloads after the download starts so the list updates #}
+    <form method="post" onsubmit="setTimeout(() => location.reload(), 1500)"><button class="btn sm">Export to Excel &amp; mark sent</button></form>
+    {% endif %}
+  </div>
+  <div class="scroll"><table class="tbl">
+    <thead><tr><th>TA</th><th>ERP</th><th>Course</th><th>Date</th><th>Type</th><th class="num">Hours</th><th class="num">Rate</th><th class="num">Amount</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr><td class="strong">{{ r.student_name }}</td><td>{{ r.erp }}</td><td>{{ r.course_code }} · {{ r.section_id }}</td><td>{{ r.task_date|d }}</td><td>{{ r.task_type }}</td>
+        <td class="num">{{ r.hours_worked|hrs }}</td><td class="num">{{ r.hourly_rate|money }}</td><td class="num">{{ r.amount_payable|money }}</td></tr>
+    {% else %}<tr><td colspan="8" class="empty">Nothing waiting. Every approved hour has been sent to Finance.</td></tr>{% endfor %}
+    </tbody>
+    {% if rows %}<tfoot><tr><td colspan="5" class="strong">Total</td><td class="num strong">{{ hours|hrs }}</td><td></td><td class="num strong">{{ amount|money }}</td></tr></tfoot>{% endif %}
+  </table></div>
+</section>
+
+<div class="note info">Exporting marks these tasks as sent. They can't be edited afterwards and won't appear in the next export, so nothing is paid twice.</div>
+
+<section class="card">
+  <div class="card-head"><h2>Past exports</h2></div>
+  {% if past %}
+  <div class="scroll"><table class="tbl">
+    <thead><tr><th>Exported on</th><th class="num">Tasks</th><th class="num">Hours</th><th class="num">Amount</th></tr></thead>
+    <tbody>{% for p in past %}<tr><td>{{ p.exported_at|d }}, {{ p.exported_at.strftime('%I:%M %p') }}</td><td class="num">{{ p.tasks }}</td><td class="num">{{ p.hours|hrs }}</td><td class="num">{{ p.amount|money }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="muted">No exports yet for {{ dept.dept_name }}.</p>{% endif %}
+</section>
+{% endblock %}

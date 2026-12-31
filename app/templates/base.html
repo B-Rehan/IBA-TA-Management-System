@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}TA Management System{% endblock %} · TA Management</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+{% import "macros.html" as ui %}
+{% block body %}
+<div class="shell">
+  {# ---------- sidebar (links change by role, see auth.py) ---------- #}
+  <aside class="sidebar">
+    <div class="brand"><div class="logo">TA</div><div><b>TA Management</b><small>IBA Karachi</small></div></div>
+    <nav class="nav" aria-label="Main">
+      <div class="nav-title">{{ session.role }}</div>
+      {% for label, endpoint, icon, cnt in nav %}
+        <a href="{{ url_for(endpoint) }}" class="{{ 'on' if request.endpoint == endpoint }}" {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>
+          {{ ui.icon(icon) }}<span>{{ label }}</span>{% if cnt %}<span class="count">{{ cnt }}</span>{% endif %}
+        </a>
+      {% endfor %}
+    </nav>
+    <div class="who">
+      <div class="avatar">{{ session.name.replace('Dr. ', '').replace('Ms. ', '').replace('Mr. ', '').split()|map('first')|join|upper }}</div>
+      <div><b>{{ session.name }}</b><small>{{ 'ERP ' ~ session.user_id if session.role == 'Student' else session.role }}</small></div>
+      <a class="out" href="{{ url_for('logout') }}" aria-label="Log out">{{ ui.icon('out') }}</a>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="page-head">
+      <div><h1>{% block heading %}{% endblock %}</h1><p>{% block sub %}{% endblock %}</p></div>
+      <div class="head-right">
+        {% block head_right %}{% endblock %}
+        {% if semester %}<span class="pill"><span class="dot"></span>{{ semester.semester_name }} · Active</span>{% endif %}
+      </div>
+    </header>
+
+    {# messages from flash() - success, errors from triggers, notices from procedures #}
+    {% with msgs = get_flashed_messages(with_categories=true) %}
+      {% if msgs %}<div class="flashes">{% for cat, m in msgs %}<div class="note {{ cat }}" role="status">{{ m }}</div>{% endfor %}</div>{% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% endblock %}
+</body>
+</html>

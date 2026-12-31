@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% import "macros.html" as ui %}
+{% block title %}Apply for TA{% endblock %}
+{% block heading %}Apply for a TA position{% endblock %}
+{% block sub %}Sections of the active semester that are taking TA applications.{% endblock %}
+{% block content %}
+
+<form class="card" method="get" style="padding:16px 20px">
+  <div class="fields">
+    <div class="field" style="flex:2 1 280px"><label for="q">Search</label><input class="inp" id="q" name="q" value="{{ q }}" placeholder="Course code, name or instructor"></div>
+    <div class="field"><label for="dept">Department</label>
+      <select class="inp" id="dept" name="dept">
+        <option value="">All departments</option>
+        {% for d in depts %}<option {{ 'selected' if d.dept_name == dept }}>{{ d.dept_name }}</option>{% endfor %}
+      </select></div>
+    <div><button class="btn ghost">Filter</button></div>
+  </div>
+</form>
+
+<div class="note info">You can be a TA in more than one section, but all your TA-ships together can't go over <b>20 hours a week</b>
+  (you have <b>{{ weekly|hrs }} h</b> so far). To apply you need a <b>CGPA of 3.0+</b>, at least a <b>B</b> in the course,
+  to be in <b>semester 5 or above</b>, and <b>no disciplinary action</b>. Students from any department can apply.</div>
+
+<section class="card">
+  <div class="card-head"><div><h2>Open sections · {{ semester.semester_name if semester }}</h2><p>{{ sections|length }} sections</p></div></div>
+  <div class="scroll"><table class="tbl">
+    <thead><tr><th>Class ID</th><th>Course</th><th>Instructor</th><th>Department</th><th class="num">Hours / week</th><th></th></tr></thead>
+    <tbody>
+    {% for s in sections %}
+      <tr>
+        <td>{{ s.section_id }}</td><td>{{ s.course_code }} · {{ s.course_name }}</td><td>{{ s.instructor }}</td><td>{{ s.dept_name }}</td>
+        <td class="num">{{ s.ta_weekly_hours|hrs }} h</td>
+        <td class="acts">
+          {% if s.my_status %}{{ ui.badge(s.my_status) }}
+          {% else %}<button type="button" class="btn ghost sm" data-id="{{ s.section_id }}" data-course="{{ s.course_code }} · {{ s.course_name }}" data-teacher="{{ s.instructor }}" data-hours="{{ s.ta_weekly_hours }}" onclick="openForm(this)">Apply</button>{% endif %}
+        </td>
+      </tr>
+    {% else %}<tr><td colspan="6" class="empty">No sections match your search.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{# ---------- the pop up application form ---------- #}
+<dialog id="applyForm" class="modal">
+  <form method="post" class="form" id="appForm">
+    <div class="card-head" style="margin:0"><div><h2>Apply to be a TA</h2><p id="fCourse"></p></div>
+      <button type="button" class="btn ghost sm" onclick="closeForm()">Close</button></div>
+    <input type="hidden" name="section_id" id="fSection">
+
+    <div class="fields">
+      <div class="field"><label for="took_with">Teacher you took this course with</label>
+        <select class="inp" id="took_with" name="took_with" required>
+          <option value="">Choose a teacher</option>
+          {% for t in teachers %}<option value="{{ t.staff_id }}">{{ t.full_name }}</option>{% endfor %}
+        </select></div>
+      <div class="field short"><label for="grade">Your grade in it</label>
+        <select class="inp" id="grade" name="grade" required>
+          <option value="">Grade</option>
+          {% for g in grades %}<option>{{ g }}</option>{% endfor %}
+        </select></div>
+    </div>
+
+    <div class="fields">
+      <div class="field"><label for="program">Program</label>
+        <select class="inp" id="program" name="program" required>
+          <option value="">Choose your program</option>
+          {% for p in programs %}<option {{ 'selected' if me and me.program == p }}>{{ p }}</option>{% endfor %}
+        </select></div>
+      <div class="field short"><label for="semester">Current semester</label>
+        <input class="inp" type="number" id="semester" name="semester" min="1" max="12" required value="{{ me.current_semester if me and me.current_semester }}"></div>
+      <div class="field short"><label for="cgpa">Current CGPA</label>
+        <input class="inp" type="number" id="cgpa" name="cgpa" min="0" max="4" step="0.01" required value="{{ me.cgpa if me and me.cgpa is not none }}"></div>
+    </div>
+
+    <div class="fields">
+      <div class="field"><label for="ta_before">Have you been a TA before?</label>
+        <select class="inp" id="ta_before" name="ta_before" required>
+          <option value="No">No</option>
+          <option value="Same course">Yes, for this same course</option>
+          <option value="Other course">Yes, for another course</option>
+        </select></div>
+      <div class="field"><label for="disciplinary">Any disciplinary action ever taken against you?</label>
+        <select class="inp" id="disciplinary" name="disciplinary" required>
+          <option value="">Choose</option>
+          <option value="no" {{ 'selected' if me and me.disciplinary_action == false }}>No</option>
+          <option value="yes" {{ 'selected' if me and me.disciplinary_action }}>Yes</option>
+        </select></div>
+    </div>
+
+    <div id="fCheck" class="note warn" hidden></div>
+    <p class="muted small" id="fHours"></p>
+    <div style="display:flex;gap:8px"><button class="btn" id="fSubmit">Send application</button>
+      <button type="button" class="btn ghost" onclick="closeForm()">Cancel</button></div>
+  </form>
+</dialog>
+
+{# checks the rules while the student fills the form. the database checks them again when it's sent #}
+<script>
+  const dlg = document.getElementById('applyForm'), form = document.getElementById('appForm');
+  const okGrades = ['A', 'A-', 'B+', 'B'], weekly = {{ weekly|float }};
+  let sectionHours = 0;
+  function openForm(btn) {
+    document.getElementById('fSection').value = btn.dataset.id;
+    document.getElementById('fCourse').textContent = btn.dataset.course + ' · taught by ' + btn.dataset.teacher;
+    sectionHours = parseFloat(btn.dataset.hours);
+    document.getElementById('fHours').textContent = 'This TA-ship is ' + sectionHours + ' hours a week. You already have ' + weekly + ' of your 20.';
+    form.grade.value = ''; form.took_with.value = '';
+    check(); dlg.showModal();
+  }
+  function closeForm() { dlg.close(); }
+  function check() {
+    const problems = [];
+    const cgpa = parseFloat(form.cgpa.value), sem = parseInt(form.semester.value);
+    if (form.cgpa.value !== '' && cgpa < 3) problems.push('Your CGPA has to be 3.0 or more.');
+    if (form.grade.value && !okGrades.includes(form.grade.value)) problems.push('You need at least a B in this course.');
+    if (form.semester.value !== '' && sem < 5) problems.push('You have to be in semester 5 or above.');
+    if (form.disciplinary.value === 'yes') problems.push("Students with a disciplinary action can't apply.");
+    if (weekly + sectionHours > 20) problems.push('This would take you over 20 hours a week.');
+    const box = document.getElementById('fCheck');
+    box.hidden = problems.length === 0;
+    box.innerHTML = "<b>You can't apply:</b> " + problems.join(' ');
+    document.getElementById('fSubmit').disabled = problems.length > 0;
+  }
+  form.addEventListener('input', check);
+  form.addEventListener('change', check);
+</script>
+{% endblock %}

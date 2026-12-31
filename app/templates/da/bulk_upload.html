@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% import "macros.html" as ui %}
+{% block title %}Bulk Upload{% endblock %}
+{% block heading %}Bulk upload TAs{% endblock %}
+{% block sub %}Add many TAs at once. Each row becomes an approved TA with you recorded as the reviewer. Weekly hours come from the department, and the eligibility rules are skipped.{% endblock %}
+{% block content %}
+
+<div class="row">
+  <div class="col" style="flex:1 1 300px">
+    <section class="card">
+      <div class="card-head"><h2>1 · Upload the list</h2></div>
+      <form class="form" method="post" enctype="multipart/form-data">
+        <div><label for="csv_file">CSV file</label><input class="inp" style="padding-top:8px" type="file" id="csv_file" name="csv_file" accept=".csv,text/csv"></div>
+        <p class="muted small">Columns: <code>erp, section_id, rate</code> (rate is optional, Rs 800 if empty)</p>
+        <div><label for="text">Or paste rows</label><textarea class="inp mono" id="text" name="text" placeholder="29010, 1004&#10;29006, 1004, 850">{{ text }}</textarea></div>
+        <div><button class="btn ghost" name="step" value="check">Check rows</button></div>
+      </form>
+    </section>
+  </div>
+
+  <div class="col wide">
+    <section class="card">
+      <div class="card-head"><div><h2>2 · Check before uploading</h2>
+        <p>{% if rows %}{{ rows|length }} rows · {{ rows|length - bad }} ready · {{ bad }} error{{ '' if bad == 1 else 's' }}{% else %}Add rows on the left and click Check rows{% endif %}</p></div></div>
+      {% if rows %}
+      <div class="scroll"><table class="tbl">
+        <thead><tr><th>Row</th><th>ERP</th><th>Student</th><th>Section</th><th class="num">Hours / week</th><th class="num">Rate</th><th>Requirements</th><th>Check</th></tr></thead>
+        <tbody>
+        {% for r in rows %}
+          <tr><td>{{ loop.index }}</td><td>{{ r.erp }}</td><td>{{ r.student or '' }}{% if not r.student %}<span style="color:#A1262A">Not found</span>{% endif %}</td>
+            <td class="nowrap">{{ (r.course ~ ' · ' ~ r.section_id) if r.course else r.section_id }}</td><td class="num">{{ (r.hours|hrs ~ ' h') if r.hours else '—' }}</td><td class="num nowrap">Rs {{ r.rate or 800 }}</td>
+            <td class="nowrap">{% if r.student %}{{ 'Meets them' if r.meets else 'Doesn’t meet them (allowed)' }}{% endif %}</td>
+            <td>{{ ui.badge('Error' if r.errors else 'Ready') }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+      <div style="margin-top:16px;display:flex;flex-direction:column;gap:12px">
+        {% for r in rows %}{% if r.errors %}<div class="note error"><b>Row {{ loop.index }}:</b> {{ r.errors|join('. ') }}.</div>{% endif %}{% endfor %}
+        {% if bad %}<div class="note warn">Fix the rows above or upload only the ready ones. If any row fails during upload, <b>nothing</b> is saved.</div>{% endif %}
+        <form method="post">
+          <input type="hidden" name="step" value="upload"><input type="hidden" name="text" value="{{ text }}">
+          <input type="hidden" name="rows_json" value="{{ clean_json }}">
+          <button class="btn" {{ 'disabled' if rows|length == bad }}>Upload {{ rows|length - bad }} TA{{ '' if rows|length - bad == 1 else 's' }}{{ ' (skip bad rows)' if bad }}</button>
+        </form>
+      </div>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

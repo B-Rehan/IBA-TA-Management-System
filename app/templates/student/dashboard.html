@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% import "macros.html" as ui %}
+{% block title %}Dashboard{% endblock %}
+{% block heading %}Welcome back, {{ session.name.split()[0] }}{% endblock %}
+{% block sub %}Your TA-ships, weekly hours and earnings for {{ semester.semester_name if semester else 'this semester' }}.{% endblock %}
+{% block content %}
+
+{% if positions %}
+{# numbers come straight from the v_ta_hours_summary view, added up over all their TA-ships #}
+<div class="stats">
+  {{ ui.stat("Hours per week", total.assigned_hours|hrs ~ " h", "of the 20 h limit") }}
+  {{ ui.stat("Logged this week", total.this_week_hours|hrs ~ " h") }}
+  {{ ui.stat("Left this week", total.remaining_hours|hrs ~ " h") }}
+  {{ ui.stat("Approved this semester", total.approved_hours|hrs ~ " h", total.pending_hours|hrs ~ " h pending") }}
+  {{ ui.stat("Earnings so far", total.earnings|money, None, True) }}
+</div>
+{% else %}
+<div class="note info">You are not an approved TA this semester yet. <a href="{{ url_for('student.apply') }}">Apply for a TA position</a>.</div>
+{% endif %}
+
+<div class="row">
+  {% if positions %}
+  <div class="col wide">
+    <section class="card">
+      <div class="card-head"><div><h2>My TA-ships</h2><p>{{ positions[0].semester_name }} · {{ positions|length }} TA-ship{{ '' if positions|length == 1 else 's' }}</p></div></div>
+      <div style="display:flex;flex-direction:column;gap:22px">
+      {% for position in positions %}
+        <div>
+          <div class="grid2">
+            <div class="kv"><span>Course</span><b>{{ position.course_code }} · {{ position.course_name }}</b></div>
+            <div class="kv"><span>Class ID</span><b>{{ position.section_id }}</b></div>
+            <div class="kv"><span>Instructor</span><b>{{ position.instructor }}</b></div>
+            <div class="kv"><span>Hourly rate</span><b>{{ position.hourly_rate|money }}</b></div>
+          </div>
+          <div style="margin-top:14px;display:flex;flex-direction:column;gap:8px">
+            <div style="display:flex;justify-content:space-between;font-size:13px"><b>This week</b><span class="muted">{{ position.this_week_hours|hrs }} of {{ position.assigned_hours|hrs }} h a week</span></div>
+            {{ ui.hours_bar(position.this_week_hours, 0, position.assigned_hours) }}
+          </div>
+        </div>
+      {% endfor %}
+      </div>
+    </section>
+  </div>
+  {% endif %}
+  <div class="col">
+    <section class="card">
+      <div class="card-head"><h2>Applications</h2><a href="{{ url_for('student.applications') }}" style="font-weight:600">View all</a></div>
+      <div class="scroll"><table class="tbl">
+        <thead><tr><th>Section</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for a in apps %}<tr><td>{{ a.course_code }} · {{ a.section_id }}</td><td>{{ ui.badge(a.status) }}</td></tr>
+        {% else %}<tr><td colspan="2" class="empty">No applications yet.</td></tr>{% endfor %}
+        </tbody>
+      </table></div>
+    </section>
+  </div>
+</div>
+
+<section class="card">
+  <div class="card-head"><h2>Recent tasks</h2>{% if positions %}<a class="btn sm" href="{{ url_for('student.log_task') }}">Log a task</a>{% endif %}</div>
+  <div class="scroll"><table class="tbl">
+    <thead><tr><th>Date</th><th>Week</th><th>Type</th><th>Description</th><th class="num">Hours</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for t in tasks %}
+      <tr><td>{{ t.task_date|d }}</td><td>{{ t.month_name[:3] }} · Wk {{ t.week_no }}</td><td>{{ t.task_type }}</td><td>{{ t.description }}</td><td class="num">{{ t.hours_worked|hrs }}</td><td>{{ ui.badge(t.status) }}</td></tr>
+    {% else %}<tr><td colspan="6" class="empty">No tasks logged yet.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% endblock %}

@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% import "macros.html" as ui %}
+{% block title %}Log Task{% endblock %}
+{% block heading %}Log a task{% endblock %}
+{% block sub %}Record work you did as a TA. Your instructor approves it before it is paid.{% endblock %}
+{% block content %}
+
+{% if not positions %}
+<div class="note warn">Only approved TAs can log tasks. Once an instructor approves your application you can log your hours here.</div>
+{% else %}
+<div class="row">
+  <div class="col wide">
+    <section class="card">
+      <div class="card-head"><div><h2>Log a task</h2><p>{{ positions|length }} TA-ship{{ '' if positions|length == 1 else 's' }} this semester</p></div></div>
+      <form class="form" method="post">
+        <div><label for="section_id">TA-ship</label>
+          <select class="inp" id="section_id" name="section_id">
+            {% for p in positions %}<option value="{{ p.section_id }}">{{ p.course_code }} · {{ p.course_name }} · Class {{ p.section_id }} ({{ p.assigned_hours|hrs }} h a week)</option>{% endfor %}
+          </select></div>
+        <div class="fields">
+          <div class="field"><label for="task_date">Date</label><input class="inp" type="date" id="task_date" name="task_date" value="{{ today.isoformat() }}" max="{{ today.isoformat() }}" required></div>
+          <div class="field"><label for="week">Semester week</label><input class="inp" id="week" readonly></div>
+        </div>
+        <div class="fields">
+          <div class="field"><label for="task_type">Task type</label>
+            <select class="inp" id="task_type" name="task_type">{% for t in ['Tutorial', 'Grading', 'Lab Support', 'Consultation', 'Other'] %}<option>{{ t }}</option>{% endfor %}</select></div>
+          <div class="field short"><label for="hours_worked">Hours</label><input class="inp" type="number" id="hours_worked" name="hours_worked" min="0.5" max="24" step="0.5" required></div>
+        </div>
+        <div><label for="description">Description</label><textarea class="inp" id="description" name="description" required placeholder="e.g. Graded quiz 4"></textarea></div>
+        <div><button class="btn">Submit for approval</button></div>
+      </form>
+    </section>
+  </div>
+  <div class="col">
+    <section class="card">
+      <div class="card-head"><h2>Hours left this week</h2></div>
+      {% for p in positions %}
+      <div style="margin-bottom:14px">
+        <div style="display:flex;justify-content:space-between;font-size:13px"><b>{{ p.course_code }} · {{ p.section_id }}</b><span class="muted">{{ p.remaining_hours|hrs }} of {{ p.assigned_hours|hrs }} h left</span></div>
+        {{ ui.hours_bar(p.this_week_hours, 0, p.assigned_hours) }}
+      </div>
+      {% endfor %}
+      <ul class="muted" style="margin:8px 0 0;padding-left:18px;font-size:13px;line-height:1.7">
+        <li>The week is filled in from the date.</li>
+        <li>Dates must be in a week the admin has opened, and not in the future.</li>
+        <li>Each TA-ship has its own weekly hours. You can't log more than that in one week.</li>
+        <li>All your TA-ships together are never more than 20 hours a week.</li>
+      </ul>
+    </section>
+  </div>
+</div>
+{% endif %}
+
+<section class="card">
+  <div class="card-head"><h2>My tasks by week</h2></div>
+  <div class="scroll"><table class="tbl">
+    <thead><tr><th>Week</th><th>Date</th><th>TA-ship</th><th>Type</th><th>Description</th><th class="num">Hours</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for t in tasks %}
+      <tr><td>{{ t.month_name }} · Week {{ t.week_no }}</td><td>{{ t.task_date|d }}</td><td>{{ t.course_code }} · {{ t.section_id }}</td><td>{{ t.task_type }}</td><td>{{ t.description }}</td><td class="num">{{ t.hours_worked|hrs }}</td><td>{{ ui.badge(t.status) }}</td></tr>
+    {% else %}<tr><td colspan="7" class="empty">No tasks logged yet.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</section>
+
+{# shows the semester week for whatever date is picked (same rule as the database: week whose dates contain the day) #}
+<script>
+  const weeks = {{ weeks|tojson }};
+  const dateBox = document.getElementById('task_date'), weekBox = document.getElementById('week');
+  function showWeek() {
+    if (!dateBox) return;
+    const w = weeks.find(w => dateBox.value >= w.s && dateBox.value <= w.e);
+    weekBox.value = w ? `${w.m} · Week ${w.n}` : 'No week set up for this date';
+  }
+  if (dateBox) { dateBox.addEventListener('change', showWeek); showWeek(); }
+</script>
+{% endblock %}

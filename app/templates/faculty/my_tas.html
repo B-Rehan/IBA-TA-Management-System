@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% import "macros.html" as ui %}
+{% block title %}My TAs{% endblock %}
+{% block heading %}My TAs{% endblock %}
+{% block sub %}TAs working in your sections and their hours so far.{% endblock %}
+{% block content %}
+
+<div class="stats">
+  {{ ui.stat("My TAs", active|length, "in " ~ sections|length ~ " sections") }}
+  {{ ui.stat("Applications to review", counts.apps, None, counts.apps > 0) }}
+  {{ ui.stat("Tasks to approve", counts.tasks, None, counts.tasks > 0) }}
+  {{ ui.stat("Approved hours", approved_total|hrs ~ " h", "this semester") }}
+</div>
+
+<section class="card">
+  <div class="card-head"><div><h2>My TAs · {{ semester.semester_name if semester }}</h2><p>From all sections you teach</p></div></div>
+  <div class="scroll"><table class="tbl">
+    <thead><tr><th>TA</th><th>ERP</th><th>Section</th><th>Status</th><th class="num">Hours / week</th><th class="num">Approved</th><th class="num">Pending</th><th class="num">Left this week</th><th class="num">Earnings</th></tr></thead>
+    <tbody>
+    {% for t in tas %}
+      <tr><td class="strong">{{ t.student_name }}</td><td>{{ t.erp }}</td><td>{{ t.course_code }} · {{ t.section_id }}</td><td>{{ ui.badge(t.status) }}</td>
+        <td class="num">{{ t.assigned_hours|hrs }}</td><td class="num">{{ t.approved_hours|hrs }}</td><td class="num">{{ t.pending_hours|hrs }}</td>
+        <td class="num">{{ t.remaining_hours|hrs }}</td><td class="num">{{ t.earnings|money }}</td></tr>
+    {% else %}<tr><td colspan="9" class="empty">No TAs in your sections yet.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</section>
+
+<div class="row">
+  <section class="card" style="flex:1 1 300px">
+    <div class="card-head"><h2>Waiting for you</h2></div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <a class="link-row" href="{{ url_for('faculty.applications') }}"><span>{{ counts.apps }} new TA application{{ '' if counts.apps == 1 else 's' }}</span><b>Review</b></a>
+      <a class="link-row" href="{{ url_for('faculty.tasks') }}"><span>{{ counts.tasks }} task{{ '' if counts.tasks == 1 else 's' }} waiting for approval</span><b>Review</b></a>
+    </div>
+  </section>
+  <section class="card" style="flex:1 1 300px">
+    <div class="card-head"><h2>My sections</h2></div>
+    <div class="scroll"><table class="tbl">
+      <thead><tr><th>Class ID</th><th>Course</th><th class="num">TAs</th></tr></thead>
+      <tbody>{% for s in sections %}<tr><td>{{ s.section_id }}</td><td>{{ s.course_code }} · {{ s.course_name }}</td><td class="num">{{ s.tas }}</td></tr>
+      {% else %}<tr><td colspan="3" class="empty">You aren't teaching any sections this semester.</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+</div>
+{% endblock %}

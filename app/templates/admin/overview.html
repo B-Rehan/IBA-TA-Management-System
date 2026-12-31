@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% import "macros.html" as ui %}
+{% block title %}Overview{% endblock %}
+{% block heading %}Overview{% endblock %}
+{% block sub %}Everything across departments for the active semester.{% endblock %}
+{% block content %}
+
+<div class="stats">
+  {{ ui.stat("Active semester", semester.semester_name if semester else "None", (semester.start_date|d ~ " – " ~ semester.end_date|d) if semester) }}
+  {{ ui.stat("Approved TAs", stats.approved, ("+" ~ stats.removed ~ " removed") if stats.removed) }}
+  {{ ui.stat("Pending applications", stats.pending_apps) }}
+  {{ ui.stat("Pending tasks", stats.pending_tasks) }}
+  {{ ui.stat("Awaiting export", stats.awaiting|money, None, True) }}
+</div>
+
+<section class="card">
+  <div class="card-head"><h2>By department · {{ semester.semester_name if semester }}</h2></div>
+  <div class="scroll"><table class="tbl">
+    <thead><tr><th>Department</th><th class="num">Sections</th><th class="num">Approved TAs</th><th class="num">Approved hours</th><th class="num">Exported</th><th class="num">Awaiting export</th></tr></thead>
+    <tbody>{% for d in by_dept %}
+      <tr><td class="strong">{{ d.dept_name }}</td><td class="num">{{ d.sections }}</td><td class="num">{{ d.tas }}</td><td class="num">{{ d.approved_hours|hrs }} h</td>
+        <td class="num">{{ d.exported|money }}</td><td class="num">{{ d.awaiting|money }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+
+<div class="row">
+  <section class="card" style="flex:2 1 420px">
+    <div class="card-head"><h2>Recent activity</h2></div>
+    <ul class="list-plain">{% for a in activity %}<li><span>{{ a.what }}</span><span class="muted" style="white-space:nowrap">{{ a.at|d }}</span></li>{% endfor %}</ul>
+  </section>
+  <section class="card" style="flex:1 1 260px">
+    <div class="card-head"><h2>Calendar</h2></div>
+    <p class="muted" style="line-height:1.5;margin-bottom:14px">
+      {% if last_week.last %}Weeks are open up to <b style="color:#1B1B1F">{{ last_week.last|d }}</b>. TAs can't log tasks after that until the next week is added.
+      {% else %}No weeks have been set up yet, so TAs can't log tasks.{% endif %}</p>
+    <a class="btn sm" href="{{ url_for('admin.calendar') }}">Add next week</a>
+  </section>
+</div>
+{% endblock %}

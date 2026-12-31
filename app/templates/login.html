@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block body %}
+<div class="login">
+  <div class="login-side">
+    <div class="brand" style="padding:0"><div class="logo">TA</div><div><b style="font-size:16px">TA Management System</b><small style="color:#fff;opacity:.85">IBA Karachi</small></div></div>
+    <div>
+      <h1>Apply, log hours and get paid, all in one place.</h1>
+      <p>One system for TA applications, approvals, hour logging and the Finance report. No more re-entering data between portals.</p>
+    </div>
+    <div class="chips"><span class="tag">Students</span><span class="tag">Faculty</span><span class="tag">Department Assistants</span><span class="tag">Admin</span></div>
+  </div>
+
+  <div class="login-form-wrap">
+    <form class="login-form" method="post">
+      <div><h2 style="font-size:26px">Sign in</h2><p class="muted" style="margin-top:6px">Choose how you use the system.</p></div>
+
+      {# student logs in with ERP, staff with email #}
+      <div class="seg" role="tablist">
+        <a href="{{ url_for('login', mode='student') }}" class="{{ 'on' if mode == 'student' }}" role="tab" aria-selected="{{ 'true' if mode == 'student' else 'false' }}">Student</a>
+        <a href="{{ url_for('login', mode='staff') }}" class="{{ 'on' if mode == 'staff' }}" role="tab" aria-selected="{{ 'true' if mode == 'staff' else 'false' }}">Staff</a>
+      </div>
+      <input type="hidden" name="mode" value="{{ mode }}">
+
+      {% with msgs = get_flashed_messages(with_categories=true) %}
+        {% for cat, m in msgs %}<div class="note {{ cat }}">{{ m }}</div>{% endfor %}
+      {% endwith %}
+
+      <div>
+        <label for="user_id">{{ 'ERP' if mode == 'student' else 'Email' }}</label>
+        <input class="inp" id="user_id" name="user_id" required style="height:44px"
+               placeholder="{{ 'e.g. 29003' if mode == 'student' else 'name@iba.edu.pk' }}" value="{{ request.form.user_id or '' }}">
+      </div>
+      <div>
+        <label for="password">Password</label>
+        <input class="inp" id="password" name="password" type="password" required style="height:44px">
+      </div>
+      <button class="btn" style="height:46px">Sign in</button>
+      <p class="muted small">
+        {% if mode == 'student' %}Students sign in with their ERP. Forgot your password? Contact the UMS office.
+        {% else %}Faculty, Department Assistants and Admin sign in with their IBA email. You only see the pages your role allows.{% endif %}
+      </p>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% import "macros.html" as ui %}
+{% block title %}Courses & Sections{% endblock %}
+{% block heading %}Courses &amp; sections{% endblock %}
+{% block sub %}Departments own courses; each section is one class of a course in a semester.{% endblock %}
+{% block content %}
+
+<section class="card">
+  <div class="card-head"><div><h2>Departments</h2><p>Each department decides how many hours a week one TA-ship gets. A student's TA-ships together can't go over 20 hours a week.</p></div></div>
+  <div class="scroll"><table class="tbl">
+    <thead><tr><th>Code</th><th>Department</th><th class="num">Courses</th><th>TA hours a week</th></tr></thead>
+    <tbody>
+    {% for d in depts %}
+      <tr><td class="strong">{{ d.dept_code }}</td><td>{{ d.dept_name }}</td><td class="num">{{ d.courses }}</td>
+        <td><form method="post" class="inline" style="display:flex;gap:8px;align-items:center">
+          <input type="hidden" name="department_id" value="{{ d.department_id }}">
+          <input class="inp" style="width:90px;height:32px" name="ta_weekly_hours" type="number" min="0.5" max="20" step="0.5" value="{{ d.ta_weekly_hours|hrs }}" required aria-label="TA hours a week for {{ d.dept_code }}">
+          <button class="btn ghost sm" name="action" value="set_hours">Save</button></form></td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <form method="post" class="fields" style="margin-top:16px">
+    <div class="field"><label for="dn">New department</label><input class="inp" id="dn" name="dept_name" placeholder="e.g. Physics" required></div>
+    <div class="field short"><label for="dc">Code</label><input class="inp" id="dc" name="dept_code" placeholder="PHY" maxlength="10" required></div>
+    <div class="field short"><label for="dh">TA hours a week</label><input class="inp" id="dh" name="ta_weekly_hours" type="number" min="0.5" max="20" step="0.5" value="5" required></div>
+    <div><button class="btn ghost" name="action" value="add_department">Add department</button></div>
+  </form>
+</section>
+
+<div class="row">
+  <div class="col">
+    <section class="card">
+      <div class="card-head"><h2>Courses</h2></div>
+      <div class="scroll"><table class="tbl">
+        <thead><tr><th>Code</th><th>Name</th><th>Dept</th></tr></thead>
+        <tbody>{% for c in courses %}<tr><td class="strong">{{ c.course_code }}</td><td>{{ c.course_name }}</td><td>{{ c.dept_code }}</td></tr>{% endfor %}</tbody>
+      </table></div>
+      <form method="post" class="form" style="margin-top:16px">
+        <div class="fields">
+          <div class="field short"><label for="cc">Code</label><input class="inp" id="cc" name="course_code" placeholder="CS 342" required></div>
+          <div class="field"><label for="cn">Name</label><input class="inp" id="cn" name="course_name" required></div>
+        </div>
+        <div class="fields">
+          <div class="field"><label for="cd">Department</label><select class="inp" id="cd" name="department_id">{% for d in depts %}<option value="{{ d.department_id }}">{{ d.dept_name }}</option>{% endfor %}</select></div>
+          <div><button class="btn ghost" name="action" value="add_course">Add course</button></div>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <div class="col">
+    <section class="card">
+      <div class="card-head"><h2>Sections · {{ semester.semester_name if semester }}</h2></div>
+      <div class="scroll"><table class="tbl">
+        <thead><tr><th>Class ID</th><th>Course</th><th>Instructor</th><th class="num">TAs</th></tr></thead>
+        <tbody>{% for s in sections %}<tr><td class="strong">{{ s.section_id }}</td><td>{{ s.course_code }}</td><td>{{ s.instructor }}</td><td class="num">{{ s.tas }}</td></tr>
+        {% else %}<tr><td colspan="4" class="empty">No sections in the active semester.</td></tr>{% endfor %}</tbody>
+      </table></div>
+      <form method="post" class="form" style="margin-top:16px">
+        <div class="fields">
+          <div class="field short"><label for="sid">Class ID</label><input class="inp" id="sid" name="section_id" type="number" min="1" required></div>
+          <div class="field"><label for="sc">Course</label><select class="inp" id="sc" name="course_code">{% for c in courses %}<option>{{ c.course_code }}</option>{% endfor %}</select></div>
+        </div>
+        <div class="fields">
+          <div class="field"><label for="si">Instructor</label><select class="inp" id="si" name="instructor_id">{% for f in faculty %}<option value="{{ f.staff_id }}">{{ f.full_name }}</option>{% endfor %}</select></div>
+          <div class="field"><label for="ss">Semester</label><select class="inp" id="ss" name="semester_id">{% for s in semesters %}<option value="{{ s.semester_id }}" {{ 'selected' if s.is_active }}>{{ s.semester_name }}</option>{% endfor %}</select></div>
+        </div>
+        <div><button class="btn" name="action" value="add_section">Add section</button></div>
+      </form>
+    </section>
+  </div>
+</div>
+
+<div class="note info">Only active Faculty members can be picked as a section's instructor. A class ID is unique across all semesters.</div>
+{% endblock %}

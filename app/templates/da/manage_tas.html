@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% import "macros.html" as ui %}
+{% block title %}Manage TAs{% endblock %}
+{% block heading %}Manage TAs{% endblock %}
+{% block sub %}{{ dept.dept_name }} · each TA-ship here is {{ dept.ta_weekly_hours|hrs }} hours a week. Add a TA yourself, change a rate, or remove a TA.{% endblock %}
+{% block head_right %}<a class="btn" href="{{ url_for('da.bulk_upload') }}">Bulk upload</a>{% endblock %}
+{% block content %}
+
+<div class="stats">
+  {{ ui.stat("Active TAs", summary.active) }}
+  {{ ui.stat("Removed", summary.removed) }}
+  {{ ui.stat("Hours a week", summary.assigned|hrs ~ " h", "all active TAs") }}
+  {{ ui.stat("Hours logged", summary.logged|hrs ~ " h", "this semester") }}
+</div>
+
+{# BR-29: the DA can add anyone, even students who don't meet the requirements #}
+<section class="card">
+  <div class="card-head"><div><h2>Add a TA manually</h2><p>Skips the eligibility rules (CGPA, grade, semester, disciplinary). The 20 hours a week limit still applies.</p></div></div>
+  <form method="post" class="fields">
+    <div class="field short"><label for="aerp">Student ERP</label><input class="inp" id="aerp" name="erp" inputmode="numeric" required placeholder="e.g. 28422"></div>
+    <div class="field short"><label for="asec">Class ID</label><input class="inp" id="asec" name="section_id" inputmode="numeric" required placeholder="e.g. 2001"></div>
+    <div class="field short" style="flex-basis:180px"><label for="arate">Hourly rate (Rs)</label><input class="inp" id="arate" name="hourly_rate" type="number" min="1" placeholder="800 (default)"></div>
+    <div><button class="btn" name="action" value="add">Add TA</button></div>
+  </form>
+</section>
+
+<form class="card" method="get" style="padding:16px 20px">
+  <div class="fields">
+    <div class="field" style="flex:2 1 240px"><label for="q">Search</label><input class="inp" id="q" name="q" value="{{ q }}" placeholder="Name or ERP"></div>
+    <div class="field"><label for="course">Course</label><select class="inp" id="course" name="course"><option value="">All courses</option>
+      {% for c in courses %}<option {{ 'selected' if course == c.course_code }}>{{ c.course_code }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="status">Status</label><select class="inp" id="status" name="status">
+      {% for s in ['Approved', 'Removed', 'All'] %}<option {{ 'selected' if status == s }}>{{ s }}</option>{% endfor %}</select></div>
+    <div><button class="btn ghost">Filter</button></div>
+  </div>
+</form>
+
+<section class="card tight">
+  <div class="scroll"><table class="tbl">
+    <thead><tr><th>TA</th><th>ERP</th><th>Section</th><th>Status</th><th class="num">Hours / week</th><th class="num">Rate</th><th class="num">Logged</th><th></th></tr></thead>
+    <tbody>
+    {% for t in tas %}
+      {% set key = t.erp ~ '-' ~ t.section_id %}
+      <tr><td class="strong">{{ t.student_name }}{% if t.manual_add %} <span class="tag">Added by DA</span>{% endif %}</td><td>{{ t.erp }}</td><td>{{ t.course_code }} · {{ t.section_id }}</td><td>{{ ui.badge(t.status) }}</td>
+        <td class="num">{{ t.assigned_hours|hrs }}</td><td class="num">{{ t.hourly_rate|money }}</td><td class="num">{{ t.logged|hrs }}</td>
+        <td class="acts">
+          {% if t.status == 'Approved' %}
+          <a class="btn ghost sm" href="{{ url_for('da.manage_tas', edit=key) }}">Edit</a>
+          <form method="post" class="inline" onsubmit="return confirm('Remove {{ t.student_name }} as TA for {{ t.course_code }}?')">
+            <input type="hidden" name="erp" value="{{ t.erp }}"><input type="hidden" name="section_id" value="{{ t.section_id }}">
+            <button class="btn danger sm" name="action" value="remove">Remove</button></form>
+          {% endif %}
+        </td></tr>
+      {% if editing == key %}
+      <tr class="panel"><td colspan="8">
+        <form method="post" class="fields">
+          <input type="hidden" name="erp" value="{{ t.erp }}"><input type="hidden" name="section_id" value="{{ t.section_id }}">
+          <div class="field short" style="flex-basis:200px"><label>Hours a week</label><input class="inp" value="{{ t.assigned_hours|hrs }} h (set by department)" readonly></div>
+          <div class="field short"><label for="er">Hourly rate (Rs)</label><input class="inp" id="er" name="hourly_rate" type="number" min="1" value="{{ t.hourly_rate|int }}" required></div>
+          <div style="display:flex;gap:8px"><button class="btn" name="action" value="save">Save</button><a class="btn ghost" href="{{ url_for('da.manage_tas') }}">Cancel</a></div>
+          <p class="muted small" style="flex:1 1 220px">Weekly hours come from the department, so only the rate can be changed.</p>
+        </form>
+      </td></tr>
+      {% endif %}
+    {% else %}<tr><td colspan="8" class="empty">No TAs match these filters.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</section>
+
+<div class="note warn"><b>Removing a TA:</b> if they have never logged a task the record is deleted. If they have, they are marked <b>Removed</b> so their hours stay on record.</div>
+{% endblock %}

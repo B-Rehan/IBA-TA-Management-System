@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% import "macros.html" as ui %}
+{% block title %}Users{% endblock %}
+{% block heading %}Users{% endblock %}
+{% block sub %}Create accounts and set roles. Deactivated staff can't sign in.{% endblock %}
+{% block content %}
+
+<nav class="tabs" aria-label="User type">
+  <a href="{{ url_for('admin.users', tab='staff') }}" class="{{ 'on' if tab == 'staff' }}">Staff ({{ staff|length }})</a>
+  <a href="{{ url_for('admin.users', tab='students') }}" class="{{ 'on' if tab == 'students' }}">Students ({{ students|length }})</a>
+</nav>
+
+<div class="row">
+  <div class="col wide" style="flex-basis:520px">
+    <section class="card tight">
+      <div class="scroll"><table class="tbl">
+      {% if tab == 'staff' %}
+        <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Department</th><th>Status</th><th></th></tr></thead>
+        <tbody>{% for s in staff %}
+          <tr><td class="strong">{{ s.full_name }}</td><td>{{ s.email }}</td><td>{{ s.role }}</td><td>{{ s.dept_name or '—' }}</td>
+            <td>{{ ui.badge('Active' if s.is_active else 'Inactive') }}</td>
+            <td class="acts">{% if s.role != 'Admin' %}<form method="post" class="inline"><input type="hidden" name="staff_id" value="{{ s.staff_id }}"><button class="btn ghost sm" name="action" value="toggle">{{ 'Deactivate' if s.is_active else 'Activate' }}</button></form>{% endif %}</td></tr>
+        {% endfor %}</tbody>
+      {% else %}
+        <thead><tr><th>ERP</th><th>Name</th><th>Email</th><th>Department</th><th>Program</th><th class="num">Semester</th><th class="num">CGPA</th></tr></thead>
+        <tbody>{% for s in students %}
+          <tr><td>{{ s.erp }}</td><td class="strong">{{ s.full_name }}</td><td>{{ s.email }}</td><td>{{ s.dept_name }}</td><td>{{ s.program or '—' }}</td><td class="num">{{ s.current_semester or '—' }}</td><td class="num">{{ '%.2f'|format(s.cgpa) if s.cgpa is not none else '—' }}</td></tr>
+        {% endfor %}</tbody>
+      {% endif %}
+      </table></div>
+    </section>
+  </div>
+
+  <div class="col">
+    <section class="card">
+      {% if tab == 'staff' %}
+      <div class="card-head"><h2>Add staff member</h2></div>
+      <form class="form" method="post">
+        <div><label for="fn">Full name</label><input class="inp" id="fn" name="full_name" placeholder="e.g. Dr. Sara Khan" required></div>
+        <div><label for="em">Email</label><input class="inp" id="em" name="email" type="email" placeholder="name@iba.edu.pk" required></div>
+        <div><label for="rl">Role</label><select class="inp" id="rl" name="role"><option>Faculty</option><option>Department Assistant</option><option>Admin</option></select></div>
+        <div><label for="dp">Department</label><select class="inp" id="dp" name="department_id">{% for d in depts %}<option value="{{ d.department_id }}">{{ d.dept_name }}</option>{% endfor %}</select></div>
+        <div><label for="pw">Temporary password</label><input class="inp" id="pw" name="password" type="password" required minlength="6"></div>
+        <p class="muted small">Admins have no department. Passwords are stored only as a hash.</p>
+        <div><button class="btn" name="action" value="add_staff">Create account</button></div>
+      </form>
+      {% else %}
+      <div class="card-head"><h2>Add student</h2></div>
+      <form class="form" method="post">
+        <div class="fields">
+          <div class="field short"><label for="erp">ERP</label><input class="inp" id="erp" name="erp" type="number" min="1" required></div>
+          <div class="field"><label for="sfn">Full name</label><input class="inp" id="sfn" name="full_name" required></div>
+        </div>
+        <div><label for="sem">Email</label><input class="inp" id="sem" name="email" type="email" required></div>
+        <div><label for="ph">Phone</label><input class="inp" id="ph" name="phone" placeholder="Optional"></div>
+        <div><label for="sdp">Department</label><select class="inp" id="sdp" name="department_id">{% for d in depts %}<option value="{{ d.department_id }}">{{ d.dept_name }}</option>{% endfor %}</select></div>
+        <div><label for="spw">Temporary password</label><input class="inp" id="spw" name="password" type="password" required minlength="6"></div>
+        <div><button class="btn" name="action" value="add_student">Create account</button></div>
+      </form>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

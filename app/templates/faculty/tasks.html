@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% import "macros.html" as ui %}
+{% block title %}Task Approvals{% endblock %}
+{% block heading %}Task approvals{% endblock %}
+{% block sub %}Approve or reject hours your TAs logged. Only approved hours go to Finance.{% endblock %}
+{% block content %}
+
+<form class="card" method="get" style="padding:16px 20px">
+  <div class="fields">
+    <div class="field"><label for="section">Section</label>
+      <select class="inp" id="section" name="section"><option value="">All my sections</option>
+        {% for s in my_sections %}<option value="{{ s.section_id }}" {{ 'selected' if section == s.section_id|string }}>{{ s.course_code }} · {{ s.section_id }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="month">Month</label>
+      <select class="inp" id="month" name="month"><option value="">All months</option>
+        {% for m in months %}<option {{ 'selected' if month == m.month_name }}>{{ m.month_name }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="status">Status</label>
+      <select class="inp" id="status" name="status">{% for s in ['Pending', 'Approved', 'Rejected', 'All'] %}<option {{ 'selected' if status == s }}>{{ s }}</option>{% endfor %}</select></div>
+    <div><button class="btn ghost">Filter</button></div>
+  </div>
+</form>
+
+<section class="card">
+  <div class="card-head">
+    <div><h2>{{ 'Waiting for approval' if status == 'Pending' else status ~ ' tasks' }}</h2><p>{{ rows|length }} task{{ '' if rows|length == 1 else 's' }} · {{ total|hrs }} h</p></div>
+    {% if status == 'Pending' and rows %}
+    <form method="post"><input type="hidden" name="all" value="1">
+      {% for r in rows %}<input type="hidden" name="task_id" value="{{ r.task_id }}">{% endfor %}
+      <button class="btn ghost sm">Approve all</button></form>
+    {% endif %}
+  </div>
+  <div class="scroll"><table class="tbl">
+    <thead><tr><th>TA</th><th>Section</th><th>Date</th><th>Week</th><th>Type</th><th>Description</th><th class="num">Hours</th><th></th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr><td class="strong">{{ r.student_name }}</td><td>{{ r.course_code }} · {{ r.section_id }}</td><td>{{ r.task_date|d }}</td>
+        <td>{{ r.month_name[:3] }} · Wk {{ r.week_no }}</td><td>{{ r.task_type }}</td><td>{{ r.description }}</td><td class="num">{{ r.hours_worked|hrs }}</td>
+        <td class="acts">
+          {% if r.status == 'Pending' %}
+          <form method="post" class="inline"><input type="hidden" name="task_id" value="{{ r.task_id }}"><button class="btn ok sm" name="decision" value="Approved">Approve</button></form>
+          <form method="post" class="inline"><input type="hidden" name="task_id" value="{{ r.task_id }}"><button class="btn danger sm" name="decision" value="Rejected">Reject</button></form>
+          {% else %}{{ ui.badge(r.status) }}{% endif %}
+        </td></tr>
+    {% else %}<tr><td colspan="8" class="empty">Nothing here. {% if status == 'Pending' %}All tasks are reviewed.{% endif %}</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</section>
+
+<section class="card">
+  <div class="card-head"><h2>Recently reviewed</h2></div>
+  <div class="scroll"><table class="tbl">
+    <thead><tr><th>TA</th><th>Date</th><th>Type</th><th class="num">Hours</th><th>Decision</th></tr></thead>
+    <tbody>{% for r in recent %}<tr><td>{{ r.student_name }}</td><td>{{ r.task_date|d }}</td><td>{{ r.task_type }}</td><td class="num">{{ r.hours_worked|hrs }}</td><td>{{ ui.badge(r.status) }}</td></tr>
+    {% else %}<tr><td colspan="5" class="empty">Nothing reviewed yet.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endblock %}

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% import "macros.html" as ui %}
+{% block title %}My Applications{% endblock %}
+{% block heading %}My applications{% endblock %}
+{% block sub %}Every application you have made and where it stands.{% endblock %}
+{% block head_right %}<a class="btn" href="{{ url_for('student.apply') }}">Apply for another</a>{% endblock %}
+{% block content %}
+
+<section class="card tight">
+  <div class="scroll"><table class="tbl">
+    <thead><tr><th>Course</th><th>Class ID</th><th>Applied on</th><th>Status</th><th>Reviewed by</th><th>Reviewed on</th><th class="num">Assigned</th><th class="num">Rate</th></tr></thead>
+    <tbody>
+    {% for a in apps %}
+      <tr>
+        <td>{{ a.course_code }} · {{ a.course_name }}</td><td>{{ a.section_id }}</td><td>{{ a.applied_on|d }}</td><td>{{ ui.badge(a.status) }}</td>
+        <td>{{ a.reviewer or '—' }}</td><td>{{ a.reviewed_at|d }}</td>
+        <td class="num">{{ (a.assigned_hours|hrs ~ ' h / week') if a.assigned_hours and a.status in ('Approved', 'Removed') else '—' }}</td>
+        <td class="num">{{ a.hourly_rate|money if a.status in ('Approved', 'Removed') else '—' }}</td>
+      </tr>
+    {% else %}<tr><td colspan="8" class="empty">You haven't applied anywhere yet.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</section>
+
+<section class="card">
+  <div class="card-head"><h2>What the statuses mean</h2></div>
+  <div class="grid2 small">
+    <div>{{ ui.badge('Pending') }}<p class="muted" style="margin-top:6px">The instructor has not reviewed it yet.</p></div>
+    <div>{{ ui.badge('Approved') }}<p class="muted" style="margin-top:6px">You are a TA for this section and can log tasks.</p></div>
+    <div>{{ ui.badge('Rejected') }}<p class="muted" style="margin-top:6px">The instructor did not select you for this section.</p></div>
+    <div>{{ ui.badge('Removed') }}<p class="muted" style="margin-top:6px">Your TA role ended. Your logged hours are kept on record.</p></div>
+  </div>
+</section>
+{% endblock %}
